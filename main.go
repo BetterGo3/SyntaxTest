@@ -1,0 +1,426 @@
+// SyntaxTest exercises Go fork features documented in go/doc/new_features/.
+//
+// Run from SyntaxTest/:
+//
+//	$env:GOROOT = "..\go"
+//	$env:GOPATH = "..\gopath"
+//	..\go\bin\go.exe run .
+package main
+
+import (
+	"fmt"
+	"linq"
+	"set"
+	"strings"
+
+	"syntaxtest/data"
+	"syntaxtest/db"
+	"syntaxtest/ext"
+	"syntaxtest/matrix"
+	"syntaxtest/overload"
+	"syntaxtest/person"
+	"syntaxtest/personext"
+)
+
+enum demoSection {
+	Syntax { docRef string, featureCount int }
+	MatrixOps { size int, operators []string }
+	Overloading { overloads int, defaultArgs bool }
+	Extensions { foreign bool, predeclared bool }
+	LinqCatalog { dataset string, rowCount int }
+	LinqEmployees { joinKinds []string }
+	Sqlite { driver string, inMemory bool }
+	DataStructures { list bool, set bool }
+	Skipped(string) = 99
+}
+
+func demoSections() []demoSection {
+	return []demoSection{
+		Syntax { docRef: "nullable_types.md", featureCount: 6 },
+		MatrixOps { size: 2, operators: []string{"+", "-", "*", "[]", "++"} },
+		Overloading { overloads: 4, defaultArgs: true },
+		Extensions { foreign: true, predeclared: true },
+		LinqCatalog { dataset: "products", rowCount: len(data.Products) },
+		LinqEmployees { joinKinds: []string{"inner", "lookup", "group"} },
+		Sqlite { driver: "modernc.org/sqlite", inMemory: true },
+		DataStructures { list: true, set: true },
+	}
+}
+
+func sectionTitle(section demoSection) string {
+	return switch section {
+	case Syntax { docRef, featureCount }:
+		fmt.Sprintf("syntax (%s, %d features)", docRef, featureCount)
+	case MatrixOps { size, operators }:
+		fmt.Sprintf("matrix %dx%d (%s)", size, size, strings.Join(operators, " "))
+	case Overloading { overloads, defaultArgs }:
+		if defaultArgs {
+			fmt.Sprintf("function overloading (%d forms) + default arguments", overloads)
+		} else {
+			fmt.Sprintf("function overloading (%d forms)", overloads)
+		}
+	case Extensions { foreign, predeclared }:
+		fmt.Sprintf("extensions (foreign=%v, predeclared=%v)", foreign, predeclared)
+	case LinqCatalog { dataset, rowCount }:
+		fmt.Sprintf("LINQ on %s (%d rows)", dataset, rowCount)
+	case LinqEmployees { joinKinds }:
+		fmt.Sprintf("LINQ joins (%s)", strings.Join(joinKinds, ", "))
+	case Sqlite { driver, inMemory }:
+		fmt.Sprintf("SQLite via %s (memory=%v)", driver, inMemory)
+	case DataStructures { list, set }:
+		fmt.Sprintf("containers (list=%v, set=%v)", list, set)
+	case Skipped(reason):
+		"skipped: " + reason
+	}
+}
+
+type categorySummary struct {
+	Category   string
+	Count      int
+	AvgPrice   float64
+	MaxPrice   float64
+	InStockPct float64
+}
+
+type readerStat struct {
+	Reader     string
+	TotalDays  int
+	BookCount  int
+}
+
+func main() {
+	if _, err := run(); err != nil {
+		panic(err)
+	}
+	fmt.Println("\nAll SyntaxTest demos completed successfully.")
+}
+
+func run() int! {
+	for _, section := range demoSections() {
+		fmt.Printf("\n=== %s ===\n", sectionTitle(section))
+		printSection(section)!
+	}
+	return 0
+}
+
+func printSection(section demoSection) int! {
+	switch section {
+	case Syntax { _, _ }:
+		demoSyntax()
+	case MatrixOps { _, _ }:
+		demoMatrix()
+	case Overloading { _, _ }:
+		demoOverloading()
+	case Extensions { _, _ }:
+		demoExtensions()
+	case LinqCatalog { _, _ }:
+		demoLinqCatalog()
+	case LinqEmployees { _, _ }:
+		demoLinqEmployees()
+	case Sqlite { _, _ }:
+		demoSqlite()!
+	case DataStructures { _, _ }:
+		demoDataStructures()
+	case Skipped(_):
+		fmt.Println("  (section skipped)")
+	}
+	return 0
+}
+
+func demoSyntax() {
+	// if expression
+	parity := if 42%2 == 0 { "even" } else { "odd" }
+	fmt.Println("  42 is", parity)
+
+	// switch expression on struct-style enum variant (field binding)
+	probe := MatrixOps { size: 2, operators: []string{"+", "*"} }
+	kind := switch probe {
+	case MatrixOps { size, operators }:
+		fmt.Sprintf("matrix %dx%d with %d operators", size, size, len(operators))
+	case Syntax { docRef, _ }:
+		docRef
+	default:
+		"other"
+	}
+	fmt.Println("  enum struct pattern:", kind)
+
+	// switch expression on tuple variant + explicit discriminant
+	skipLabel := switch Skipped("unused demo") {
+	case Skipped(reason):
+		reason
+	default:
+		"active"
+	}
+	fmt.Println("  tuple variant Skipped(99):", skipLabel)
+
+	// nullable T?, ?? coalescing, ?. null-conditional
+	var missing int? = nil
+	fmt.Println("  coalesce nil int?:", missing ?? 99)
+
+	root := &node{name: "root", child: &node{name: "leaf", child: nil}}
+	fmt.Println("  ?. chain:", root?.child?.name ?? "(none)")
+
+	// T! result propagation
+	v := divide(20, 4)!
+	fmt.Println("  T! divide 20/4 =", v)
+
+	// lambda =>
+	squares := []int{1, 2, 3, 4}.Select(n => n.Square()).ToList()
+	fmt.Println("  int.Square() via =>:", squares)
+}
+
+func divide(a, b int) int! {
+	if b == 0 {
+		return 0, fmt.Errorf("divide by zero")
+	}
+	return a / b, nil
+}
+
+type node struct {
+	name  string
+	child *node
+}
+
+func demoMatrix() {
+	a := matrix.FromRows(
+		[]float64{1, 2},
+		[]float64{3, 4},
+	)
+	b := matrix.FromRows(
+		[]float64{5, 6},
+		[]float64{7, 8},
+	)
+
+	sum := a + b
+	prod := a * b
+	neg := -a
+
+	fmt.Println("  A:")
+	fmt.Println(indent(a.String()))
+	fmt.Println("  A + B:")
+	fmt.Println(indent(sum.String()))
+	fmt.Println("  A * B:")
+	fmt.Println(indent(prod.String()))
+	fmt.Println("  -A[0,1] =", neg[0, 1])
+
+	ident := matrix.Identity(2)
+	a += ident // compound assignment lowered to a = a + ident
+	fmt.Println("  A after += I, A == original+ I:", a == sum)
+
+	var counter matrix.Counter = 0
+	counter++
+	fmt.Println("  ++counter =", int(counter))
+}
+
+func demoOverloading() {
+	fmt.Println("  Format(int):", overload.Format(42))
+	fmt.Println("  Format(int64):", overload.Format(int64(9007199254740991)))
+	fmt.Println("  Format(float64):", overload.Format(3.14159))
+	fmt.Println("  Format(string):", overload.Format("hello", upper: true))
+	fmt.Println("  Sum(1):", overload.Sum(1))
+	fmt.Println("  Sum(1,2):", overload.Sum(1, 2))
+	fmt.Println("  Sum(1,2,3):", overload.Sum(1, 2, 3))
+	fmt.Println("  ", overload.Describe("count", 7))
+	fmt.Println("  ", overload.Describe("name", "Ada"))
+}
+
+func demoExtensions() {
+	n := 7
+	fmt.Printf("  %d.Square() = %d, IsEven = %v\n", n, n.Square(), n.IsEven())
+
+	line := "the quick brown fox"
+	fmt.Printf("  %q WordCount = %d\n", line, line.WordCount())
+	fmt.Println("  truncate:", line.Truncate(15))
+
+	ada := person.Person{Name: "Ada Lovelace", Title: "Dr."}
+	anon := person.Person{Name: "Anonymous"}
+	fmt.Println("  ", ada.Hello())
+	fmt.Println("  ", anon.Hello())
+	fmt.Println("  ", ada.Greet())
+	fmt.Println("  ", ada.Greet("Hey"))
+}
+
+func demoLinqCatalog() {
+	products := data.Products
+
+	// multi-stage pipeline: filter → group → project → order → take
+	topCategories := products
+		.Where(p => p.InStock)
+		.GroupBy(p => p.Category)
+		.Select(g => categorySummary{
+			Category:   g.Key,
+			Count:      g.Count(),
+			AvgPrice:   g.Values().Select(p => p.Price).Average(),
+			MaxPrice:   g.Values().Select(p => p.Price).Max(),
+			InStockPct: 100.0 * float64(g.Values().Where(p => p.InStock).Count()) / float64(g.Count()),
+		})
+		.OrderByDescending(s => s.AvgPrice)
+		.Take(3)
+		.ToList()
+
+	fmt.Println("  Top in-stock categories by average price:")
+	for _, row := range topCategories {
+		fmt.Printf("    %-12s count=%d avg=$%.2f max=$%.2f\n",
+			row.Category, row.Count, row.AvgPrice, row.MaxPrice)
+	}
+
+	// SelectMany: explode tags, distinct, order
+	hotTags := products
+		.Where(p => p.Price >= 100)
+		.SelectMany(p => p.Tags)
+		.Distinct()
+		.OrderBy(t => t)
+		.Aggregate((a, b) => a + ", " + b)
+	fmt.Println("  Tags on items >= $100:", hotTags)
+
+	// Join products with sales, aggregate revenue proxy
+	revenueByRegion := linq.Join(
+		data.Sales,
+		products,
+		s => s.ProductID,
+		p => p.ID,
+		(s, p) => (s.Region, s.Units * int(p.Price)),
+	)
+		.GroupBy(x => x.Item1)
+		.Select(g => (g.Key, g.Values().Select(x => x.Item2).Sum()))
+		.OrderByDescending(x => x.Item2)
+		.ToList()
+
+	fmt.Println("  Revenue proxy by region:")
+	for _, row := range revenueByRegion {
+		fmt.Printf("    %-5s $%d\n", row.Item1, row.Item2)
+	}
+
+	// Zip + Where + First
+	pairs := products
+		.Where(p => p.InStock)
+		.OrderBy(p => p.Price)
+		.Zip(
+			products.OrderByDescending(p => p.Price).Where(p => p.InStock),
+			(cheap, pricey) => fmt.Sprintf("$%.0f vs $%.0f", cheap.Price, pricey.Price),
+		)
+		.Take(3)
+		.ToList()
+	fmt.Println("  Cheapest vs priciest pairs:", strings.Join(pairs, " | "))
+}
+
+func demoLinqEmployees() {
+	employees := data.Employees
+	budgets := data.DepartmentBudgets
+
+	// Lookup managers by id
+	managers := employees.ToLookup(e => e.ID, e => e.Name)
+
+	// Group by department with salary stats
+	deptStats := employees
+		.GroupBy(e => e.Department)
+		.Select(g => fmt.Sprintf("%s: %d people, avg $%d, budget $%d, headroom $%d",
+			g.Key,
+			g.Count(),
+			int(g.Values().Select(e => e.Salary).Average()),
+			budgets[g.Key] ?? 0,
+			(budgets[g.Key] ?? 0)-int(g.Values().Select(e => e.Salary).Sum()),
+		))
+		.OrderBy(s => s)
+		.ToList()
+
+	fmt.Println("  Department rollups:")
+	for _, line := range deptStats {
+		fmt.Println("   ", line)
+	}
+
+	// Employees with managers — nullable ManagerID
+	reports := employees
+		.Where(e => e.ManagerID != nil)
+		.Select(e => fmt.Sprintf("%s → manager %s",
+			e.Name,
+			managers.Get(e.ManagerID ?? 0)[0],
+		))
+		.OrderBy(s => s)
+		.ToList()
+
+	fmt.Println("  Reporting lines:")
+	for _, line := range reports {
+		fmt.Println("   ", line)
+	}
+
+	// Nested query: departments where avg salary exceeds 170k
+	eliteDepts := employees
+		.GroupBy(e => e.Department)
+		.Where(g => g.Values().Select(e => e.Salary).Average() > 170000)
+		.Select(g => g.Key)
+		.ToList()
+	fmt.Println("  High-salary departments:", strings.Join(eliteDepts, ", "))
+}
+
+func demoSqlite() int! {
+	conn := db.Open()!
+	defer conn.Close()
+
+	seeded := db.Seed(conn)!
+	fmt.Printf("  Seeded %d books\n", seeded)
+
+	sciFi := db.QueryBooks(conn, db.QueryMode.ByGenre("Sci-Fi"))!
+	fmt.Println("  Sci-Fi books (by rating):")
+	for _, b := range sciFi {
+		status := if b.InPrint { "in print" } else { "out of print" }
+		fmt.Printf("    [%.1f] %s — %s (%s)\n", b.Rating, b.Title, b.Author, status)
+	}
+
+	top := db.QueryBooks(conn, db.QueryMode.TopRated(3))!
+	checkouts := db.FetchCheckouts(conn)!
+
+	// LINQ on sqlite results: join books with checkouts
+	topIDs := top.Select(b => b.ID).ToList()
+	readerStats := checkouts
+		.Where(c => topIDs.Contains(c.BookID))
+		.GroupBy(c => c.Reader)
+		.Select(g => readerStat{
+			Reader:    g.Key,
+			TotalDays: g.Values().Select(c => c.Days).Sum(),
+			BookCount: g.Count(),
+		})
+		.OrderByDescending(r => r.TotalDays)
+		.ToList()
+
+	fmt.Println("  Top-rated book checkout stats:")
+	for _, row := range readerStats {
+		fmt.Printf("    %s: %d books, %d total days\n", row.Reader, row.BookCount, row.TotalDays)
+	}
+
+	avgPages := db.QueryBooks(conn)!.Select(b => b.Pages).Average()
+	fmt.Printf("  Average pages (all books): %.0f\n", avgPages)
+	return 0
+}
+
+func demoDataStructures() {
+	// list[T] — growable sequence with methods
+	nums := set.Of(1, 2, 3, 4, 5, 3, 2)
+	evenSquares := nums.Values().
+		Where(n => n.IsEven()).
+		Select(n => n.Square()).
+		OrderByDescending(n => n).
+		ToList()
+	fmt.Println("  set → LINQ evens squared:", evenSquares)
+
+	catalog := data.ProductList()
+	catalog.Append(data.Product{
+		ID: 99, Name: "Demo Widget", Category: "Electronics",
+		Price: 9.99, Tags: []string{"demo"}, InStock: true,
+	})
+	fmt.Printf("  list.Len after append: %d\n", catalog.Len())
+
+	// set algebra
+	a := set.Of("go", "linq", "sqlite")
+	b := set.Of("linq", "matrix", "go")
+	fmt.Println("  union:", a.Union(b).Values())
+	fmt.Println("  intersect:", a.Intersect(b).Values())
+}
+
+func indent(s string) string {
+	lines := strings.Split(s, "\n")
+	for i, line := range lines {
+		lines[i] = "    " + line
+	}
+	return strings.Join(lines, "\n")
+}
