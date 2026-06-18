@@ -2,7 +2,7 @@ package data
 
 import "list"
 
-type Product struct {
+struct Product {
 	ID       int
 	Name     string
 	Category string
@@ -11,13 +11,13 @@ type Product struct {
 	InStock  bool
 }
 
-type Sale struct {
+struct Sale {
 	ProductID int
 	Region    string
 	Units     int
 }
 
-type Employee struct {
+struct Employee {
 	ID         int
 	Name       string
 	Department string

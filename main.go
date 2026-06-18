@@ -74,7 +74,7 @@ func sectionTitle(section demoSection) string {
 	}
 }
 
-type categorySummary struct {
+struct categorySummary {
 	Category   string
 	Count      int
 	AvgPrice   float64
@@ -82,7 +82,7 @@ type categorySummary struct {
 	InStockPct float64
 }
 
-type readerStat struct {
+struct readerStat {
 	Reader     string
 	TotalDays  int
 	BookCount  int
@@ -176,7 +176,7 @@ func divide(a, b int) int! {
 	return a / b, nil
 }
 
-type node struct {
+struct node {
 	name  string
 	child *node
 }

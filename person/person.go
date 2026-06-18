@@ -1,6 +1,6 @@
 package person
 
-type Person struct {
+struct Person {
 	Name  string
 	Title string?
 }

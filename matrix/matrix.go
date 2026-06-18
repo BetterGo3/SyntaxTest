@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-type Matrix struct {
+struct Matrix {
 	rows, cols int
 	data       []float64
 }

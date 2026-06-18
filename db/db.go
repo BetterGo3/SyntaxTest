@@ -7,14 +7,14 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type BookRow struct {
-	ID       int
-	Title    string
-	Author   string
-	Genre    string
-	Pages    int
-	Rating   float64
-	InPrint  bool
+struct BookRow {
+	ID      int
+	Title   string
+	Author  string
+	Genre   string
+	Pages   int
+	Rating  float64
+	InPrint bool
 }
 
 enum QueryMode {
@@ -23,7 +23,7 @@ enum QueryMode {
 	TopRated(int)
 }
 
-func Open(path string = ":memory:") *sql.DB! {
+func Open(path string) *sql.DB! {
 	conn, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
