@@ -9,7 +9,7 @@ func (i int) Square() int {
 }
 
 func (i int) IsEven() bool {
-	return i%2 == 0
+	return i % 2 == 0
 }
 
 func (s string) WordCount() int {
