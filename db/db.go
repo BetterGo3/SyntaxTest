@@ -22,6 +22,18 @@ enum QueryMode {
 	TopRated(int)
 }
 
+func QueryAll() QueryMode {
+	return All
+}
+
+func QueryByGenre(genre string) QueryMode {
+	return ByGenre(genre)
+}
+
+func QueryTopRated(n int) QueryMode {
+	return TopRated(n)
+}
+
 func Open(path string = ":memory:") *sql.DB! {
 	conn := sql.Open("sqlite", path)!
 	conn.Exec("PRAGMA foreign_keys = ON")!

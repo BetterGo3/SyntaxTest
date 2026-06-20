@@ -107,21 +107,21 @@ func run() int! {
 
 func printSection(section demoSection) int! {
 	switch section {
-	case Syntax { _, _ }:
+	case Syntax {}:
 		demoSyntax()!
-	case MatrixOps { _, _ }:
+	case MatrixOps {}:
 		demoMatrix()
-	case Overloading { _, _ }:
+	case Overloading {}:
 		demoOverloading()
-	case Extensions { _, _ }:
+	case Extensions {}:
 		demoExtensions()
-	case LinqCatalog { _, _ }:
+	case LinqCatalog {}:
 		demoLinqCatalog()
-	case LinqEmployees { _, _ }:
+	case LinqEmployees {}:
 		demoLinqEmployees()
-	case Sqlite { _, _ }:
+	case Sqlite {}:
 		demoSqlite()!
-	case DataStructures { _, _ }:
+	case DataStructures {}:
 		demoDataStructures()
 	case Skipped(_):
 		fmt.Println("  (section skipped)")
@@ -383,14 +383,14 @@ func demoSqlite() int! {
 	seeded := db.Seed(conn)!
 	fmt.Printf("  Seeded %d books\n", seeded)
 
-	sciFi := db.QueryBooks(conn, ByGenre("Sci-Fi"))!
+	sciFi := db.QueryBooks(conn, db.QueryByGenre("Sci-Fi"))!
 	fmt.Println("  Sci-Fi books (by rating):")
 	for _, b := range sciFi {
 		status := if b.InPrint { "in print" } else { "out of print" }
 		fmt.Printf("    [%.1f] %s — %s (%s)\n", b.Rating, b.Title, b.Author, status)
 	}
 
-	top := db.QueryBooks(conn, TopRated(3))!
+	top := db.QueryBooks(conn, db.QueryTopRated(3))!
 	checkouts := db.FetchCheckouts(conn)!
 
 	// LINQ on sqlite results: join books with checkouts
@@ -411,7 +411,7 @@ func demoSqlite() int! {
 		fmt.Printf("    %s: %d books, %d total days\n", row.Reader, row.BookCount, row.TotalDays)
 	}
 
-	avgPages := db.QueryBooks(conn)!.Select(b => b.Pages).Average()
+	avgPages := db.QueryBooks(conn, db.QueryAll())!.Select(b => b.Pages).Average()
 	fmt.Printf("  Average pages (all books): %.0f\n", avgPages)
 	return 0
 }
