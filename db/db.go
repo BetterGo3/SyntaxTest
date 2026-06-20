@@ -61,15 +61,12 @@ func Seed(conn *sql.DB) int! {
 		{8, "Snow Crash", "Neal Stephenson", "Sci-Fi", 480, 4.1, true},
 	}
 
-	tx, err := conn.Begin()
-	if err != nil {
-		return 0, err
-	}
+	tx := conn.Begin()!
 	stmt, err := tx.Prepare(`INSERT INTO books (id, title, author, genre, pages, rating, in_print)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
 		tx.Rollback()
-		return 0, err
+		err!
 	}
 	for _, b := range books {
 		inPrint := if b.InPrint { 1 } else { 0 }
@@ -77,7 +74,7 @@ func Seed(conn *sql.DB) int! {
 		if err != nil {
 			stmt.Close()
 			tx.Rollback()
-			return 0, err
+			err!
 		}
 	}
 	stmt.Close()
@@ -96,14 +93,11 @@ func Seed(conn *sql.DB) int! {
 			i+1, c.bookID, c.reader, c.days)
 		if err != nil {
 			tx.Rollback()
-			return 0, err
+			err!
 		}
 	}
-	err = tx.Commit()
-	if err != nil {
-		return 0, err
-	}
-	return len(books), nil
+	tx.Commit()!
+	return len(books)
 }
 
 func QueryBooks(conn *sql.DB, mode QueryMode) []BookRow! {
@@ -139,10 +133,7 @@ func FetchCheckouts(conn *sql.DB) []struct {
 	Reader string
 	Days   int
 }! {
-	rows, err := conn.Query(`SELECT book_id, reader, days FROM checkouts ORDER BY id`)
-	if err != nil {
-		return nil, err
-	}
+	rows := conn.Query(`SELECT book_id, reader, days FROM checkouts ORDER BY id`)!
 	defer rows.Close()
 
 	var out []struct {
@@ -159,5 +150,6 @@ func FetchCheckouts(conn *sql.DB) []struct {
 		rows.Scan(&row.BookID, &row.Reader, &row.Days)!
 		out = append(out, row)
 	}
-	return out, rows.Err()
+	rows.Err()!
+	return out
 }
