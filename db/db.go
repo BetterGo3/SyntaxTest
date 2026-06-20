@@ -2,7 +2,6 @@ package db
 
 import (
 	"database/sql"
-	"fmt"
 
 	_ "modernc.org/sqlite"
 )
@@ -23,7 +22,7 @@ enum QueryMode {
 	TopRated(int)
 }
 
-func Open(path string) *sql.DB! {
+func Open(path string = ":memory:") *sql.DB! {
 	conn, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
@@ -111,16 +110,20 @@ func Seed(conn *sql.DB) int! {
 }
 
 func QueryBooks(conn *sql.DB, mode QueryMode) []BookRow! {
-	query := switch mode {
-	case All:
-		"SELECT id, title, author, genre, pages, rating, in_print FROM books ORDER BY id"
-	case ByGenre(g):
-		fmt.Sprintf("SELECT id, title, author, genre, pages, rating, in_print FROM books WHERE genre = %q ORDER BY rating DESC", g)
-	case TopRated(n):
-		fmt.Sprintf("SELECT id, title, author, genre, pages, rating, in_print FROM books ORDER BY rating DESC LIMIT %d", n)
-	}
+	const selectBooks = `
+		SELECT id, title, author, genre, pages, rating, in_print
+		FROM books`
 
-	rows, err := conn.Query(query)
+	var rows *sql.Rows
+	var err error
+	switch mode {
+	case All:
+		rows, err = conn.Query(selectBooks + ` ORDER BY id`)
+	case ByGenre(g):
+		rows, err = conn.Query(selectBooks + ` WHERE genre = $1 ORDER BY rating DESC`, g)
+	case TopRated(n):
+		rows, err = conn.Query(selectBooks + ` ORDER BY rating DESC LIMIT ?`, n)
+	}
 	if err != nil {
 		return nil, err
 	}
