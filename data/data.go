@@ -74,8 +74,8 @@ func TagLines() []string {
 	}
 }
 
-func DepartmentBudgets() map[string]int {
-	return map[string]int{
+func DepartmentBudgets() map[string]int? {
+	return map[string]int?{
 		"Engineering": 500000,
 		"Research":    350000,
 		"Hardware":    200000,

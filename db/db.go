@@ -23,12 +23,9 @@ enum QueryMode {
 }
 
 func Open(path string = ":memory:") *sql.DB! {
-	conn, err := sql.Open("sqlite", path)
-	if err != nil {
-		return nil, err
-	}
+	conn := sql.Open("sqlite", path)!
 	conn.Exec("PRAGMA foreign_keys = ON")!
-	return conn, nil
+	return conn
 }
 
 func Seed(conn *sql.DB) int! {
@@ -115,17 +112,13 @@ func QueryBooks(conn *sql.DB, mode QueryMode) []BookRow! {
 		FROM books`
 
 	var rows *sql.Rows
-	var err error
 	switch mode {
 	case All:
-		rows, err = conn.Query(selectBooks + ` ORDER BY id`)
+		rows = conn.Query(selectBooks + ` ORDER BY id`)!
 	case ByGenre(g):
-		rows, err = conn.Query(selectBooks + ` WHERE genre = $1 ORDER BY rating DESC`, g)
+		rows = conn.Query(selectBooks + ` WHERE genre = $1 ORDER BY rating DESC`, g)!
 	case TopRated(n):
-		rows, err = conn.Query(selectBooks + ` ORDER BY rating DESC LIMIT ?`, n)
-	}
-	if err != nil {
-		return nil, err
+		rows = conn.Query(selectBooks + ` ORDER BY rating DESC LIMIT ?`, n)!
 	}
 	defer rows.Close()
 
@@ -133,16 +126,12 @@ func QueryBooks(conn *sql.DB, mode QueryMode) []BookRow! {
 	for rows.Next() {
 		var b BookRow
 		var inPrint int
-		if err := rows.Scan(&b.ID, &b.Title, &b.Author, &b.Genre, &b.Pages, &b.Rating, &inPrint); err != nil {
-			return nil, err
-		}
+		rows.Scan(&b.ID, &b.Title, &b.Author, &b.Genre, &b.Pages, &b.Rating, &inPrint)!
 		b.InPrint = inPrint == 1
 		out = append(out, b)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return out, nil
+	rows.Err()!
+	return out
 }
 
 func FetchCheckouts(conn *sql.DB) []struct {
@@ -167,9 +156,7 @@ func FetchCheckouts(conn *sql.DB) []struct {
 			Reader string
 			Days   int
 		}
-		if err := rows.Scan(&row.BookID, &row.Reader, &row.Days); err != nil {
-			return nil, err
-		}
+		rows.Scan(&row.BookID, &row.Reader, &row.Days)!
 		out = append(out, row)
 	}
 	return out, rows.Err()

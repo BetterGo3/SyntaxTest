@@ -8,6 +8,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"linq"
 	"set"
@@ -31,7 +32,8 @@ enum demoSection {
 	LinqEmployees { joinKinds []string }
 	Sqlite { driver string, inMemory bool }
 	DataStructures { list bool, set bool }
-	Skipped(string) = 99
+	Skipped(string)
+	Numbered = 99
 }
 
 func demoSections() []demoSection {
@@ -106,7 +108,7 @@ func run() int! {
 func printSection(section demoSection) int! {
 	switch section {
 	case Syntax { _, _ }:
-		demoSyntax()
+		demoSyntax()!
 	case MatrixOps { _, _ }:
 		demoMatrix()
 	case Overloading { _, _ }:
@@ -127,7 +129,7 @@ func printSection(section demoSection) int! {
 	return 0
 }
 
-func demoSyntax() {
+func demoSyntax() error {
 	// if expression
 	parity := if 42%2 == 0 { "even" } else { "odd" }
 	fmt.Println("  42 is", parity)
@@ -171,7 +173,7 @@ func demoSyntax() {
 
 func divide(a, b int) int! {
 	if b == 0 {
-		return 0, fmt.Errorf("divide by zero")
+		return 0, errors.New("divide by zero")
 	}
 	return a / b, nil
 }
@@ -216,7 +218,7 @@ func demoOverloading() {
 	fmt.Println("  Format(int):", overload.Format(42))
 	fmt.Println("  Format(int64):", overload.Format(int64(9007199254740991)))
 	fmt.Println("  Format(float64):", overload.Format(3.14159))
-	fmt.Println("  Format(string):", overload.Format("hello", upper: true))
+	fmt.Println("  Format(string):", overload.Format("hello", true))
 	fmt.Println("  Sum(1):", overload.Sum(1))
 	fmt.Println("  Sum(1,2):", overload.Sum(1, 2))
 	fmt.Println("  Sum(1,2,3):", overload.Sum(1, 2, 3))
@@ -274,21 +276,26 @@ func demoLinqCatalog() {
 	fmt.Println("  Tags on items >= $100:", hotTags)
 
 	// Join products with sales, aggregate revenue proxy
-	revenueByRegion := linq.Join(
-		data.Sales,
+	revenueByRegion := data.Sales.Join(
 		products,
 		s => s.ProductID,
 		p => p.ID,
-		(s, p) => (s.Region, s.Units * int(p.Price)),
+		(s, p) => struct {
+			Region string
+			Amount int
+		}{s.Region, s.Units * int(p.Price)},
 	)
-		.GroupBy(x => x.Item1)
-		.Select(g => (g.Key, g.Values().Select(x => x.Item2).Sum()))
-		.OrderByDescending(x => x.Item2)
+		.GroupBy(x => x.Region)
+		.Select(g => struct {
+			Region string
+			Total  int
+		}{g.Key, g.Values().Select(x => x.Amount).Sum()})
+		.OrderByDescending(x => x.Total)
 		.ToList()
 
 	fmt.Println("  Revenue proxy by region:")
 	for _, row := range revenueByRegion {
-		fmt.Printf("    %-5s $%d\n", row.Item1, row.Item2)
+		fmt.Printf("    %-5s $%d\n", row.Region, row.Total)
 	}
 
 	// Zip + Where + First
@@ -306,7 +313,7 @@ func demoLinqCatalog() {
 
 func demoLinqEmployees() {
 	employees := data.Employees
-	budgets := data.DepartmentBudgets
+	budgets := data.DepartmentBudgets()
 
 	// Lookup managers by id
 	managers := employees.ToLookup(e => e.ID, e => e.Name)
@@ -360,14 +367,14 @@ func demoSqlite() int! {
 	seeded := db.Seed(conn)!
 	fmt.Printf("  Seeded %d books\n", seeded)
 
-	sciFi := db.QueryBooks(conn, db.QueryMode.ByGenre("Sci-Fi"))!
+	sciFi := db.QueryBooks(conn, ByGenre("Sci-Fi"))!
 	fmt.Println("  Sci-Fi books (by rating):")
 	for _, b := range sciFi {
 		status := if b.InPrint { "in print" } else { "out of print" }
 		fmt.Printf("    [%.1f] %s — %s (%s)\n", b.Rating, b.Title, b.Author, status)
 	}
 
-	top := db.QueryBooks(conn, db.QueryMode.TopRated(3))!
+	top := db.QueryBooks(conn, TopRated(3))!
 	checkouts := db.FetchCheckouts(conn)!
 
 	// LINQ on sqlite results: join books with checkouts
