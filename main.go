@@ -194,6 +194,7 @@ func demoMatrix() {
 	)
 
 	sum := a + b
+	diff := a - b
 	prod := a * b
 	neg := -a
 
@@ -201,12 +202,27 @@ func demoMatrix() {
 	fmt.Println(indent(a.String()))
 	fmt.Println("  A + B:")
 	fmt.Println(indent(sum.String()))
+	fmt.Println("  A - B:")
+	fmt.Println(indent(diff.String()))
 	fmt.Println("  A * B:")
 	fmt.Println(indent(prod.String()))
 	fmt.Println("  -A[0,1] =", neg[0, 1])
 
+	fmt.Println("  A == B:", a == b)
+	fmt.Println("  A + B == A + B:", sum == (a + b))
+	fmt.Println("  A != B:", a != b)
+
+	m := matrix.New(3, 3)
+	m[1, 2] = 5
+	fmt.Println("  after m[1,2] = 5:")
+	fmt.Println(indent(m.String()))
+	fmt.Println("  m[1,2] =", m[1, 2])
+	m[0, 0] = 1
+	m[2, 1] = 9
+	fmt.Println("  after m[0,0]=1, m[2,1]=9:", m[0, 0], m[2, 1])
+
 	ident := matrix.Identity(2)
-	a += ident // compound assignment lowered to a = a + ident
+	a += ident
 	fmt.Println("  A after += I, A == original+ I:", a == sum)
 
 	var counter matrix.Counter = 0
