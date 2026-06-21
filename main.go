@@ -16,9 +16,11 @@ import (
 
 	"syntaxtest/data"
 	"syntaxtest/db"
+	"syntaxtest/ext"
 	"syntaxtest/matrix"
 	"syntaxtest/overload"
 	"syntaxtest/person"
+	"syntaxtest/personext"
 )
 
 enum demoSection {
