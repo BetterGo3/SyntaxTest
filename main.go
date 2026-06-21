@@ -211,7 +211,7 @@ func demoMatrix() {
 	fmt.Println("  -A[0,1] =", neg[0, 1])
 
 	fmt.Println("  A == B:", a == b)
-	fmt.Println("  A + B == A + B:", sum == (a+b))
+	fmt.Println("  A + B == A + B:", sum == (a + b))
 	fmt.Println("  A != B:", a != b)
 
 	m := matrix.New(3, 3)
@@ -344,7 +344,7 @@ func demoLinqEmployees() {
 			g.Count(),
 			int(g.Values().Select(e => e.Salary).Average()),
 			budgets[g.Key] ?? 0,
-			(budgets[g.Key] ?? 0)-int(g.Values().Select(e => e.Salary).Sum()),
+			(budgets[g.Key] ?? 0) - int(g.Values().Select(e => e.Salary).Sum()),
 		))
 		.OrderBy(s => s)
 		.ToList()
