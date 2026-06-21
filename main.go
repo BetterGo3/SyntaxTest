@@ -10,17 +10,14 @@ package main
 import (
 	"errors"
 	"fmt"
-	"linq"
 	"set"
 	"strings"
 
 	"syntaxtest/data"
 	"syntaxtest/db"
-	"syntaxtest/ext"
 	"syntaxtest/matrix"
 	"syntaxtest/overload"
 	"syntaxtest/person"
-	"syntaxtest/personext"
 )
 
 enum demoSection {
@@ -38,14 +35,14 @@ enum demoSection {
 
 func demoSections() []demoSection {
 	return []demoSection{
-		Syntax { docRef: "nullable_types.md", featureCount: 6 },
-		MatrixOps { size: 2, operators: []string{"+", "-", "*", "[]", "++"} },
-		Overloading { overloads: 4, defaultArgs: true },
-		Extensions { foreign: true, predeclared: true },
-		LinqCatalog { dataset: "products", rowCount: len(data.Products) },
-		LinqEmployees { joinKinds: []string{"inner", "lookup", "group"} },
-		Sqlite { driver: "modernc.org/sqlite", inMemory: true },
-		DataStructures { list: true, set: true },
+		Syntax{docRef: "nullable_types.md", featureCount: 6},
+		MatrixOps{size: 2, operators: []string{"+", "-", "*", "[]", "++"}},
+		Overloading{overloads: 4, defaultArgs: true},
+		Extensions{foreign: true, predeclared: true},
+		LinqCatalog{dataset: "products", rowCount: len(data.Products)},
+		LinqEmployees{joinKinds: []string{"inner", "lookup", "group"}},
+		Sqlite{driver: "modernc.org/sqlite", inMemory: true},
+		DataStructures{list: true, set: true},
 	}
 }
 
@@ -56,11 +53,7 @@ func sectionTitle(section demoSection) string {
 	case MatrixOps { size, operators }:
 		fmt.Sprintf("matrix %dx%d (%s)", size, size, strings.Join(operators, " "))
 	case Overloading { overloads, defaultArgs }:
-		if defaultArgs {
-			fmt.Sprintf("function overloading (%d forms) + default arguments", overloads)
-		} else {
-			fmt.Sprintf("function overloading (%d forms)", overloads)
-		}
+		if defaultArgs { fmt.Sprintf("function overloading (%d forms) + default arguments", overloads) } else { fmt.Sprintf("function overloading (%d forms)", overloads) }
 	case Extensions { foreign, predeclared }:
 		fmt.Sprintf("extensions (foreign=%v, predeclared=%v)", foreign, predeclared)
 	case LinqCatalog { dataset, rowCount }:
@@ -87,9 +80,9 @@ struct categorySummary {
 }
 
 struct readerStat {
-	Reader     string
-	TotalDays  int
-	BookCount  int
+	Reader    string
+	TotalDays int
+	BookCount int
 }
 
 func main() {
@@ -135,11 +128,11 @@ func printSection(section demoSection) int! {
 
 func demoSyntax() error {
 	// if expression
-	parity := if 42%2 == 0 { "even" } else { "odd" }
+	parity := if 42 % 2 == 0 { "even" } else { "odd" }
 	fmt.Println("  42 is", parity)
 
 	// switch expression on struct-style enum variant (field binding)
-	probe := MatrixOps { size: 2, operators: []string{"+", "*"} }
+	probe := demoSection.MatrixOps{size: 2, operators: []string{"+", "*"}}
 	kind := switch probe {
 	case MatrixOps { size, operators }:
 		fmt.Sprintf("matrix %dx%d with %d operators", size, size, len(operators))
@@ -213,7 +206,7 @@ func demoMatrix() {
 	fmt.Println("  -A[0,1] =", neg[0, 1])
 
 	fmt.Println("  A == B:", a == b)
-	fmt.Println("  A + B == A + B:", sum == (a + b))
+	fmt.Println("  A + B == A + B:", sum == (a+b))
 	fmt.Println("  A != B:", a != b)
 
 	m := matrix.New(3, 3)
@@ -423,11 +416,11 @@ func demoSqlite() int! {
 func demoDataStructures() {
 	// list[T] — growable sequence with methods
 	nums := set.Of(1, 2, 3, 4, 5, 3, 2)
-	evenSquares := nums.Values().
-		Where(n => n.IsEven()).
-		Select(n => n.Square()).
-		OrderByDescending(n => n).
-		ToList()
+	evenSquares := nums.Values()
+		.Where(n => n.IsEven())
+		.Select(n => n.Square())
+		.OrderByDescending(n => n)
+		.ToList()
 	fmt.Println("  set → LINQ evens squared:", evenSquares)
 
 	catalog := data.ProductList()
