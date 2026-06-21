@@ -169,6 +169,8 @@ func demoSyntax() error {
 	// lambda =>
 	squares := []int{1, 2, 3, 4}.Select(n => n.Square()).ToList()
 	fmt.Println("  int.Square() via =>:", squares)
+
+	return nil
 }
 
 func divide(a, b int) int! {
