@@ -73,6 +73,8 @@ func sectionTitle(section demoSection) string {
 		fmt.Sprintf("containers (list=%v, set=%v)", list, set)
 	case Skipped(reason):
 		"skipped: " + reason
+	case Numbered:
+		"numbered section (99)"
 	}
 }
 
@@ -125,6 +127,8 @@ func printSection(section demoSection) int! {
 		demoDataStructures()
 	case Skipped(_):
 		fmt.Println("  (section skipped)")
+	case Numbered:
+		fmt.Println("  (numbered section placeholder)")
 	}
 	return 0
 }
