@@ -1,6 +1,6 @@
-// SyntaxTest exercises Go fork features documented in go/doc/new_features/.
+// SyntaxExample exercises Go fork features documented in go/doc/new_features/.
 //
-// Run from SyntaxTest/:
+// Run from SyntaxExample/:
 //
 //	$env:GOROOT = "..\go"
 //	$env:GOPATH = "..\gopath"
@@ -14,13 +14,13 @@ import (
 	"set"
 	"strings"
 
-	"syntaxtest/data"
-	"syntaxtest/db"
-	"syntaxtest/ext"
-	"syntaxtest/matrix"
-	"syntaxtest/overload"
-	"syntaxtest/person"
-	"syntaxtest/personext"
+	"syntaxexample/data"
+	"syntaxexample/db"
+	"syntaxexample/ext"
+	"syntaxexample/matrix"
+	"syntaxexample/overload"
+	"syntaxexample/person"
+	"syntaxexample/personext"
 )
 
 enum demoSection {
@@ -92,7 +92,7 @@ func main() {
 	if _, err := run(); err != nil {
 		panic(err)
 	}
-	fmt.Println("\nAll SyntaxTest demos completed successfully.")
+	fmt.Println("\nAll SyntaxExample demos completed successfully.")
 }
 
 func run() int! {

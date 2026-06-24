@@ -1,4 +1,4 @@
-module syntaxtest
+module syntaxexample
 
 go 1.27
 

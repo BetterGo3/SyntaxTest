@@ -1,6 +1,6 @@
 package personext
 
-import "syntaxtest/person"
+import "syntaxexample/person"
 
 func (p person.Person) Hello() string {
 	title := p.Title ?? "friend"
