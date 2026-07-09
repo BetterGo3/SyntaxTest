@@ -38,7 +38,7 @@ enum demoSection {
 
 func demoSections() []demoSection {
 	return []demoSection{
-		Syntax{docRef: "nullable_types.md", featureCount: 6},
+		Syntax{docRef: "nilable_types.md", featureCount: 6},
 		MatrixOps{size: 2, operators: []string{"+", "-", "*", "[]", "++"}},
 		Overloading{overloads: 4, defaultArgs: true},
 		Extensions{foreign: true, predeclared: true},
@@ -155,7 +155,7 @@ func demoSyntax() error {
 	}
 	fmt.Println("  tuple variant Skipped(99):", skipLabel)
 
-	// nullable T?, ?? coalescing, ?. null-conditional
+	// nilable T?, ?? coalescing, ?. null-conditional
 	var missing int? = nil
 	fmt.Println("  coalesce nil int?:", missing ?? 99)
 
@@ -354,7 +354,7 @@ func demoLinqEmployees() {
 		fmt.Println("   ", line)
 	}
 
-	// Employees with managers — nullable ManagerID
+	// Employees with managers — nilable ManagerID
 	reports := employees
 		.Where(e => e.ManagerID != nil)
 		.Select(e => fmt.Sprintf("%s → manager %s",
