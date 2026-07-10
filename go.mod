@@ -2,6 +2,8 @@ module syntaxexample
 
 go 1.27
 
+nilable_pointers enable
+
 require modernc.org/sqlite v1.36.2
 
 require (

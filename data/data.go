@@ -25,6 +25,13 @@ struct Employee {
 	ManagerID  int?
 }
 
+// OrgUnit demonstrates strict *T and nilable *T? in struct fields.
+struct OrgUnit {
+	Name   string
+	Lead   *Employee   // strict *T — always set for an active unit
+	Parent *OrgUnit?   // *T? — nil for top-level units
+}
+
 var Products = []Product{
 	{1, "Mechanical Keyboard", "Electronics", 129.99, []string{"peripheral", "gaming"}, true},
 	{2, "Ergo Chair", "Furniture", 449.00, []string{"office", "ergonomic"}, true},
@@ -47,18 +54,37 @@ var Sales = []Sale{
 
 var Employees = []Employee{
 	{1, "Ada Lovelace", "Engineering", 185000, nil},
-	{2, "Grace Hopper", "Engineering", 192000, intPtr(1)},
-	{3, "Alan Turing", "Research", 178000, intPtr(1)},
-	{4, "Katherine Johnson", "Research", 165000, intPtr(3)},
-	{5, "Margaret Hamilton", "Engineering", 188000, intPtr(1)},
+	{2, "Grace Hopper", "Engineering", 192000, 1},
+	{3, "Alan Turing", "Research", 178000, 1},
+	{4, "Katherine Johnson", "Research", 165000, 3},
+	{5, "Margaret Hamilton", "Engineering", 188000, 1},
 	{6, "Nikola Tesla", "Hardware", 155000, nil},
-	{7, "Marie Curie", "Research", 171000, intPtr(3)},
+	{7, "Marie Curie", "Research", 171000, 3},
 }
 
-func intPtr(n int) *int {
-	p := new(int)
-	*p = n
-	return p
+// FindEmployee looks up an employee; *Employee? is nil when id is missing.
+func FindEmployee(id int) *Employee? {
+	for i := range Employees {
+		if Employees[i].ID == id {
+			return &Employees[i]
+		}
+	}
+	return nil
+}
+
+// EngineeringLead returns a verified non-nil *Employee (always present in seed data).
+func EngineeringLead() *Employee {
+	return &Employees[0]
+}
+
+// RootOrgUnit returns a sample org tree using strict *Employee and *OrgUnit? Parent.
+func RootOrgUnit() *OrgUnit {
+	lead := EngineeringLead()
+	return &OrgUnit{
+		Name:   "Engineering",
+		Lead:   lead,
+		Parent: nil,
+	}
 }
 
 func ProductList() *list.List[Product] {

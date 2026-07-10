@@ -38,7 +38,7 @@ enum demoSection {
 
 func demoSections() []demoSection {
 	return []demoSection{
-		Syntax{docRef: "nilable_types.md", featureCount: 6},
+		Syntax{docRef: "nilable_types.md + nilable_pointer_types.md", featureCount: 8},
 		MatrixOps{size: 2, operators: []string{"+", "-", "*", "[]", "++"}},
 		Overloading{overloads: 4, defaultArgs: true},
 		Extensions{foreign: true, predeclared: true},
@@ -155,12 +155,27 @@ func demoSyntax() error {
 	}
 	fmt.Println("  tuple variant Skipped(99):", skipLabel)
 
-	// nilable T?, ?? coalescing, ?. null-conditional
+	// nilable value T?, ?? coalescing, ?. null-conditional
 	var missing int? = nil
 	fmt.Println("  coalesce nil int?:", missing ?? 99)
 
-	root := &node{name: "root", child: &node{name: "leaf", child: nil}}
-	fmt.Println("  ?. chain:", root?.child?.name ?? "(none)")
+	// nilable pointer *T? vs strict *T
+	strict := newNode("leaf")
+	var absent *node? = nil
+	fmt.Println("  strict *node:", strict.name)
+	fmt.Println("  *node? variable nil:", absent == nil)
+
+	lead := data.EngineeringLead()
+	fmt.Println("  strict *Employee lead:", lead.Name)
+
+	unit := data.RootOrgUnit()
+	fmt.Printf("  struct fields strict *Employee + nilable *OrgUnit? parent_nil=%v\n",
+		unit.Parent == nil)
+	fmt.Printf("    unit=%s lead=%s\n", unit.Name, unit.Lead.Name)
+
+	if ghost := data.FindEmployee(999); ghost == nil {
+		fmt.Println("  nilable *Employee? lookup: not found")
+	}
 
 	// T! result propagation
 	v := divide(20, 4)!
@@ -181,8 +196,12 @@ func divide(a, b int) int! {
 }
 
 struct node {
-	name  string
-	child *node
+	name string
+}
+
+// newNode returns a strict *node (verified non-nil heap pointer).
+func newNode(name string) *node {
+	return &node{name: name}
 }
 
 func demoMatrix() {
@@ -354,7 +373,7 @@ func demoLinqEmployees() {
 		fmt.Println("   ", line)
 	}
 
-	// Employees with managers — nilable ManagerID
+	// Employees with managers — optional int? ManagerID
 	reports := employees
 		.Where(e => e.ManagerID != nil)
 		.Select(e => fmt.Sprintf("%s → manager %s",

@@ -10,6 +10,7 @@ struct Matrix {
 	data       []float64
 }
 
+// New returns a strict *Matrix (always non-nil).
 func New(rows, cols int) *Matrix {
 	return &Matrix{
 		rows: rows,
